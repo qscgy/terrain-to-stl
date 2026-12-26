@@ -125,9 +125,8 @@ class TestDemToStlWithBounds:
 
     def test_border_grows_the_model(self, dem_tiff, tmp_path):
         stl_no_border = self.make_model(dem_tiff, tmp_path, border=0)
-        stl_border = self.make_model(dem_tiff, tmp_path, border=3)
-
         m_no = load_stl(stl_no_border)
+        stl_border = self.make_model(dem_tiff, tmp_path, border=3)
         m_b = load_stl(stl_border)
         assert m_b.vectors.shape[0] > m_no.vectors.shape[0]
 
@@ -153,7 +152,7 @@ class TestDemToStlWithBounds:
         import pyvista as pv
 
         mesh_pv = pv.read(str(stl_path))
-        assert mesh_pv.is_watertight
+        assert mesh_pv.is_manifold
 
 
 class TestDemToStlWithGeojson:

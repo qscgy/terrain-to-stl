@@ -2,7 +2,6 @@ from pathlib import Path
 
 import rasterio
 import numpy as np
-from stl import mesh
 import os
 import matplotlib.pyplot as plt
 from argparse import ArgumentParser
@@ -50,7 +49,6 @@ def dem_to_stl(
         border (int): Number of pixels to add as a border around the model.
         preview (bool): If True, display a 3D preview of the model using PyVista.
     """
-    print(Path(tiff_path))
     
     # first, reproject to EPSG:3857 (Web Mercator) to ensure consistent units and projection
     reprojected_tiff_path = Path(tiff_path).parent / f"{Path(tiff_path).stem}_reprojected.tif"
@@ -198,6 +196,7 @@ def dem_to_stl(
     # Create the STL mesh
     print("Generating 3D mesh...")
     stl_mesh = pv.PolyData(vertices, np.column_stack((np.ones_like(faces[:, 0]) * 3, faces)))
+    print(f"Mesh has {stl_mesh.n_points:,} vertices and {stl_mesh.n_faces:,} faces.")
     # Save to STL
     print(f"Saving to {stl_path}...")
     stl_mesh.save(stl_path)
