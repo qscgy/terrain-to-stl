@@ -1,0 +1,17 @@
+[general]
+name=Terrain to STL
+description=Convert DEM raster layers to 3D-printable STL models. Clip to canvas extent or a drawn rectangle, adjust vertical exaggeration, base height, and resolution.
+version=0.1.0
+qgisMinimumVersion=3.22
+qgisMaximumVersion=4.99
+author=Sam Ehrenstein
+email=sam.ehrenstein@gmail.com
+icon=icon.png
+tags=dem,terrain,stl,3d printing,elevation,raster
+homepage=https://github.com/qscgy/terrain-to-stl
+tracker=https://github.com/qscgy/terrain-to-stl/issues
+repository=https://github.com/qscgy/terrain-to-stl
+category=Raster
+experimental=False
+deprecated=False
+server=False
