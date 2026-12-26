@@ -8,7 +8,7 @@ from argparse import ArgumentParser
 from PIL import Image
 import pyvista as pv
 
-from clip_dem import clip_dem_to_geojson, clip_dem_to_extent, reproject_dem
+from core.clip_dem import clip_dem_to_geojson, clip_dem_to_extent, reproject_dem
 
 
 def dem_to_stl(

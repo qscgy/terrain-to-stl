@@ -4,7 +4,7 @@ import pytest
 import rasterio
 from rasterio.warp import transform_bounds
 
-from clip_dem import clip_dem_to_extent, clip_dem_to_geojson, reproject_dem
+from core.clip_dem import clip_dem_to_extent, clip_dem_to_geojson, reproject_dem
 
 from conftest import DEM_WEST, DEM_SOUTH, DEM_EAST, DEM_NORTH, POLY_WEST, POLY_SOUTH, POLY_EAST, POLY_NORTH
 

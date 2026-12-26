@@ -6,8 +6,8 @@ import rasterio
 from rasterio.warp import transform_bounds
 from stl import mesh as stl_mesh
 
-from clip_dem import reproject_dem
-from terrain2stl import dem_to_stl
+from core.clip_dem import reproject_dem
+from core.terrain2stl import dem_to_stl
 
 from conftest import DEM_WEST, DEM_SOUTH, DEM_EAST, DEM_NORTH
 
