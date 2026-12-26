@@ -2,7 +2,6 @@ from osgeo import gdal, ogr
 from pathlib import Path
 from argparse import ArgumentParser
 import os
-import rasterio
 
 
 def reproject_dem(input_tiff, output_tiff, target_crs="EPSG:3857", src_crs=None):
