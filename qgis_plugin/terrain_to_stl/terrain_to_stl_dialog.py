@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from qgis.PyQt.QtCore import pyqtSignal, Qt, QPoint
+from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QGroupBox,
     QLabel, QComboBox, QDoubleSpinBox, QSpinBox, QLineEdit,
@@ -15,7 +16,7 @@ from qgis.PyQt.QtWidgets import (
 from qgis.core import (
     QgsProject, QgsRasterLayer, QgsVectorLayer, QgsCoordinateReferenceSystem,
     QgsRectangle, QgsCoordinateTransform, QgsPointXY, QgsWkbTypes,
-    QgsVectorFileWriter,
+    QgsVectorFileWriter, Qgis, QgsGeometry
 )
 from qgis.gui import QgsMapToolEmitPoint, QgsRubberBand
 
@@ -31,7 +32,7 @@ class ExtentMapTool(QgsMapToolEmitPoint):
         super().__init__(canvas)
         self.canvas = canvas
         self.rubber_band = QgsRubberBand(canvas, QgsWkbTypes.PolygonGeometry)
-        self.rubber_band.setColor(Qt.red)
+        self.rubber_band.setColor(QColor(255, 0, 0, 100))
         self.rubber_band.setWidth(2)
         self.start_point = None
 
@@ -63,7 +64,8 @@ class ExtentMapTool(QgsMapToolEmitPoint):
             QgsPointXY(start.x(), end.y()),
             QgsPointXY(start.x(), start.y()),
         ]
-        self.rubber_band.addGeometry(points, True)
+        geom = QgsGeometry.fromPolygonXY([points])
+        self.rubber_band.addGeometry(geom, doUpdate=True)
 
     def deactivate(self):
         self.rubber_band.reset()
@@ -282,7 +284,7 @@ class TerrainToStlDialog(QDialog):
         self.iface.messageBar().pushMessage(
             "Terrain to STL",
             "Click and drag on the map to draw a rectangle.",
-            level=0, duration=5,
+            level=Qgis.MessageLevel.Info, duration=5,
         )
 
     def _on_extent_drawn(self, rect):
