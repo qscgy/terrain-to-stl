@@ -8,6 +8,41 @@ from pathlib import Path
 import os
 
 
+def _resize_raster(tiff_path, xmin, xmax, ymin, ymax,
+                   max_dimension_mm, resolution, progress_callback=None):
+    """
+    Resize a GeoTIFF so its longest side fits within max_dimension_mm.
+
+    Dimensions are computed from the geographic extent and target resolution.
+    The max(1, ...) guard prevents zero-sized dimensions with extreme aspect ratios.
+
+    Parameters:
+        tiff_path (str): Path to the GeoTIFF to resize (modified in place).
+        xmin, xmax, ymin, ymax (float): Geographic extent of the raster.
+        max_dimension_mm (float): Target maximum dimension in mm.
+        resolution (float): Target resolution in mm/pixel.
+        progress_callback (callable, optional): Called with (percent, message).
+    """
+    if progress_callback:
+        progress_callback(28, "Resizing...")
+
+    if xmax - xmin > ymax - ymin:
+        new_width = int(max_dimension_mm / resolution)
+        new_height = max(1, int((ymax - ymin) / (xmax - xmin) * new_width))
+    else:
+        new_height = int(max_dimension_mm / resolution)
+        new_width = max(1, int((xmax - xmin) / (ymax - ymin) * new_height))
+
+    resized_tiff = Path(tiff_path).with_suffix(".resized.tif")
+    options = gdal.WarpOptions(width=new_width, height=new_height,
+                               resampleAlg="bilinear")
+    result = gdal.Warp(str(resized_tiff), str(tiff_path), options=options)
+    if result is None:
+        raise RuntimeError("Resize warp failed")
+    result = None
+    os.replace(resized_tiff, tiff_path)
+
+
 def reproject_dem(input_tiff, output_tiff, target_crs="EPSG:3857", src_crs=None,
                   progress_callback=None):
     """
@@ -36,6 +71,7 @@ def reproject_dem(input_tiff, output_tiff, target_crs="EPSG:3857", src_crs=None,
 
     warp_kwargs = dict(
         dstSRS=target_crs,
+        resampleAlg="bilinear",
         creationOptions=["COMPRESS=DEFLATE", "PREDICTOR=2"],
     )
     if src_crs is not None:
@@ -56,7 +92,10 @@ def clip_dem_to_extent(input_tiff, extent, output_tiff=None, nodata=0,
                        max_dimension_mm=0, resolution=0.4,
                        progress_callback=None):
     """
-    Clip a DEM GeoTIFF using a bounding box extent.
+    Clip a DEM GeoTIFF using a bounding box extent and resize it so the longer
+    side is int(max_dimension_mm / resolution) pixels.
+    While the resize could be separate, it is done here in order to have a drop-in
+    replacement for `clip_dem_to_geojson`.
 
     Parameters:
         input_tiff (str): Path to the input DEM TIFF file.
@@ -89,23 +128,8 @@ def clip_dem_to_extent(input_tiff, extent, output_tiff=None, nodata=0,
 
     # Resize if max_dimension_mm is set
     if max_dimension_mm > 0:
-        if progress_callback:
-            progress_callback(28, "Resizing...")
-
-        if xmax - xmin > ymax - ymin:
-            new_width = int(max_dimension_mm / resolution)
-            new_height = max(1, int((ymax - ymin) / (xmax - xmin) * new_width))
-        else:
-            new_height = int(max_dimension_mm / resolution)
-            new_width = max(1, int((xmax - xmin) / (ymax - ymin) * new_height))
-
-        resized_tiff = Path(output_tiff).with_suffix(".resized.tif")
-        options = gdal.WarpOptions(width=new_width, height=new_height)
-        result = gdal.Warp(str(resized_tiff), str(output_tiff), options=options)
-        if result is None:
-            raise RuntimeError("Resize warp failed")
-        result = None
-        os.replace(resized_tiff, output_tiff)
+        _resize_raster(output_tiff, xmin, xmax, ymin, ymax,
+                       max_dimension_mm, resolution, progress_callback)
 
     if progress_callback:
         progress_callback(30, "Extent clip complete.")
@@ -123,7 +147,9 @@ def clip_dem_to_geojson(
     progress_callback=None,
 ):
     """
-    Clip a DEM GeoTIFF using a GeoJSON file or extent tuple.
+    Clip a DEM GeoTIFF using a GeoJSON file or extent tuple after resizing
+    so the longer size is int(max_dimension_mm / resolution) pixels. The
+    resize is done before clipping in order to reduce pixelization of the boundary.
 
     Parameters:
         input_tiff (str): Path to the input DEM TIFF file.
@@ -181,23 +207,8 @@ def clip_dem_to_geojson(
 
     # Step 2: Resize if max_dimension_mm is set
     if max_dimension_mm > 0:
-        if progress_callback:
-            progress_callback(28, "Resizing...")
-
-        if xmax - xmin > ymax - ymin:
-            new_width = int(max_dimension_mm / resolution)
-            new_height = int((ymax - ymin) / (xmax - xmin) * new_width)
-        else:
-            new_height = int(max_dimension_mm / resolution)
-            new_width = int((xmax - xmin) / (ymax - ymin) * new_height)
-
-        resized_tiff = Path(output_tiff).with_suffix(".resized.tif")
-        options = gdal.WarpOptions(width=new_width, height=new_height)
-        result = gdal.Warp(str(resized_tiff), str(output_tiff), options=options)
-        if result is None:
-            raise RuntimeError("Resize warp failed")
-        result = None
-        os.replace(resized_tiff, output_tiff)
+        _resize_raster(output_tiff, xmin, xmax, ymin, ymax,
+                       max_dimension_mm, resolution, progress_callback)
 
     # Step 3: Crop to cutline if GeoJSON was provided
     if isinstance(input_geojson, str):
