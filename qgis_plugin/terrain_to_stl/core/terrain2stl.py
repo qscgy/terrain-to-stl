@@ -7,7 +7,6 @@ import os
 import tempfile
 
 import numpy as np
-from osgeo import gdal
 
 from .clip_dem import (
     clip_dem_to_geojson,
@@ -21,48 +20,6 @@ try:
     HAS_PYVISTA = True
 except ImportError:
     HAS_PYVISTA = False
-
-
-def _resize_array_gdal(elevation, new_width, new_height, nodata):
-    """Resize a numpy array using GDAL Translate (avoids PIL dependency).
-
-    Uses gdal.Translate with width/height options, which does not require
-    georeferencing on the intermediate file.
-    """
-    tmp_dir = tempfile.mkdtemp()
-    tmp_in = os.path.join(tmp_dir, "in.tif")
-    tmp_out = os.path.join(tmp_dir, "out.tif")
-
-    driver = gdal.GetDriverByName("GTiff")
-    rows, cols = elevation.shape
-    ds = driver.Create(tmp_in, cols, rows, 1, gdal.GDT_Float32)
-    ds.GetRasterBand(1).WriteArray(elevation)
-    ds.GetRasterBand(1).SetNoDataValue(nodata if nodata is not None else -9999)
-    # Set a minimal geotransform so GDAL is happy
-    ds.SetGeoTransform([0, 1, 0, 0, 0, 1])
-    ds = None
-
-    gdal.Translate(tmp_out, tmp_in, width=new_width, height=new_height,
-                   resampleAlg="bilinear")
-
-    ds = gdal.Open(tmp_out)
-    if ds is None:
-        raise RuntimeError("gdal.Translate failed during resize")
-    result = ds.GetRasterBand(1).ReadAsArray()
-    ds = None
-
-    # Cleanup
-    for f in (tmp_in, tmp_out):
-        try:
-            os.remove(f)
-        except OSError:
-            pass
-    try:
-        os.rmdir(tmp_dir)
-    except OSError:
-        pass
-
-    return result
 
 
 def dem_to_stl(
@@ -118,13 +75,15 @@ def dem_to_stl(
         reproject_dem(tiff_path, reprojected_tiff_path, target_crs="EPSG:3857",
                       progress_callback=lambda p, m: _progress(p, m))
 
-        # Step 2: Clip
+        # Step 2: Clip (resize is handled inside the clip functions)
         if not isinstance(input_geojson_or_bounds, (str, Path)):
             intermediate_tiff_path = clip_dem_to_extent(
                 input_tiff=reprojected_tiff_path,
                 extent=input_geojson_or_bounds,
                 output_tiff=intermediate_tiff_path,
                 nodata=min_height_m,
+                max_dimension_mm=max_dimension_mm,
+                resolution=xy_scale,
                 progress_callback=lambda p, m: _progress(p, m),
             )
         else:
@@ -151,20 +110,7 @@ def dem_to_stl(
         # Clamp below min_height_m
         elevation[elevation < min_height_m] = min_height_m
 
-        # Step 4: Resize if needed
-        if max_dimension_mm > 0:
-            _progress(45, "Resizing...")
-            src_height, src_width = elevation.shape
-            if src_width > src_height:
-                new_width = int(max_dimension_mm / xy_scale)
-                new_height = max(1, int((src_height / src_width) * new_width))
-            else:
-                new_height = int(max_dimension_mm / xy_scale)
-                new_width = max(1, int((src_width / src_height) * new_height))
-            elevation = _resize_array_gdal(elevation, new_width, new_height,
-                                           nodata if nodata is not None else min_height_m)
-
-        # Step 5: Add border
+        # Step 4: Add border
         if border > 0:
             _progress(50, "Adding border...")
             elevation = np.pad(
@@ -175,11 +121,11 @@ def dem_to_stl(
         rows, cols = elevation.shape
         _progress(55, f"Grid: {cols} x {rows} ({rows * cols:,} vertices)")
 
-        # Step 6: Scale elevation
+        # Step 5: Scale elevation
         Z_grid = elevation * z_scale
         Z_grid = Z_grid + base_height - min_height_m * z_scale
 
-        # Step 7: Create X and Y grids (Y reversed for bottom-left origin)
+        # Step 6: Create X and Y grids (Y reversed for bottom-left origin)
         x = np.arange(cols) * xy_scale
         y = np.arange(rows)[::-1] * xy_scale
         X_grid, Y_grid = np.meshgrid(x, y)
@@ -189,7 +135,7 @@ def dem_to_stl(
         Z = Z_grid.flatten()
         vertices = np.column_stack((X, Y, Z))
 
-        # Step 8: Generate faces (2 triangles per grid cell)
+        # Step 7: Generate faces (2 triangles per grid cell)
         vertex_ids = np.arange(rows * cols).reshape((rows, cols))
 
         v0 = vertex_ids[:-1, :-1].flatten()
@@ -201,7 +147,7 @@ def dem_to_stl(
         faces2 = np.column_stack((v0, v3, v2))
         faces = np.vstack((faces1, faces2))
 
-        # Step 9: Add base (side walls + bottom)
+        # Step 8: Add base (side walls + bottom)
         sampling_ring = np.concatenate([
             vertex_ids[0],
             vertex_ids[1:, -1],
@@ -238,7 +184,7 @@ def dem_to_stl(
         z_max = float(vertices[:, 2].max())
         _progress(70, f"Z range: {z_min:.2f} - {z_max:.2f} mm")
 
-        # Step 10: Preview (optional)
+        # Step 9: Preview (optional)
         if preview and HAS_PYVISTA:
             _progress(75, "Opening 3D preview...")
             pv.PolyData(
@@ -246,7 +192,7 @@ def dem_to_stl(
                 np.column_stack((np.ones_like(faces[:, 0]) * 3, faces)),
             ).plot()
 
-        # Step 11: Write STL
+        # Step 10: Write STL
         _progress(80, "Generating STL mesh...")
         stl_mesh = _write_stl(vertices, faces, stl_path)
 

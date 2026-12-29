@@ -31,6 +31,7 @@ def reproject_dem(input_tiff, output_tiff, target_crs="EPSG:3857", src_crs=None,
         if src_ds is not None:
             if src_ds.GetSpatialRef() is None:
                 src_crs = "EPSG:4326"
+            # otherwise, CRS will be read from input_tiff when warped
             src_ds = None
 
     warp_kwargs = dict(
@@ -52,6 +53,7 @@ def reproject_dem(input_tiff, output_tiff, target_crs="EPSG:3857", src_crs=None,
 
 
 def clip_dem_to_extent(input_tiff, extent, output_tiff=None, nodata=0,
+                       max_dimension_mm=0, resolution=0.4,
                        progress_callback=None):
     """
     Clip a DEM GeoTIFF using a bounding box extent.
@@ -61,6 +63,8 @@ def clip_dem_to_extent(input_tiff, extent, output_tiff=None, nodata=0,
         extent (tuple): Bounding box as (xmin, xmax, ymin, ymax).
         output_tiff (str, optional): Output path. Default: same dir as input.
         nodata (float): NoData value for output. Default is 0.
+        max_dimension_mm (float): Max dimension in mm. 0 = no resize.
+        resolution (float): mm/pixel. Default 0.4.
         progress_callback (callable, optional): Called with (percent, message).
 
     Returns:
@@ -82,6 +86,26 @@ def clip_dem_to_extent(input_tiff, extent, output_tiff=None, nodata=0,
     if result is None:
         raise RuntimeError(f"gdal.Translate failed for extent {extent}")
     result = None
+
+    # Resize if max_dimension_mm is set
+    if max_dimension_mm > 0:
+        if progress_callback:
+            progress_callback(28, "Resizing...")
+
+        if xmax - xmin > ymax - ymin:
+            new_width = int(max_dimension_mm / resolution)
+            new_height = max(1, int((ymax - ymin) / (xmax - xmin) * new_width))
+        else:
+            new_height = int(max_dimension_mm / resolution)
+            new_width = max(1, int((xmax - xmin) / (ymax - ymin) * new_height))
+
+        resized_tiff = Path(output_tiff).with_suffix(".resized.tif")
+        options = gdal.WarpOptions(width=new_width, height=new_height)
+        result = gdal.Warp(str(resized_tiff), str(output_tiff), options=options)
+        if result is None:
+            raise RuntimeError("Resize warp failed")
+        result = None
+        os.replace(resized_tiff, output_tiff)
 
     if progress_callback:
         progress_callback(30, "Extent clip complete.")
