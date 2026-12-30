@@ -11,7 +11,7 @@ from qgis.PyQt.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QGroupBox,
     QLabel, QComboBox, QDoubleSpinBox, QSpinBox, QLineEdit,
     QPushButton, QFileDialog, QRadioButton, QButtonGroup,
-    QDialogButtonBox,
+    QDialogButtonBox, QCheckBox
 )
 from qgis.core import (
     QgsProject, QgsRasterLayer, QgsVectorLayer, QgsCoordinateReferenceSystem,
@@ -134,7 +134,6 @@ class TerrainToStlDialog(QDialog):
 
         self.radio_draw.toggled.connect(lambda checked: self.draw_btn.setEnabled(checked))
 
-        # --- Vector mask option ---
         self.radio_mask = QRadioButton("Mask to vector polygon layer")
         self.extent_button_group.addButton(self.radio_mask)
         extent_layout.addWidget(self.radio_mask)
@@ -164,6 +163,10 @@ class TerrainToStlDialog(QDialog):
         browse_btn.clicked.connect(self._browse_output)
         output_row.addWidget(browse_btn)
         output_layout.addRow("STL File:", output_row)
+        
+        self.preview_check = QCheckBox("Show 3D preview (if pyvista is installed)")
+        self.preview_check.setChecked(False)
+        output_layout.addRow("", self.preview_check)
 
         layout.addWidget(output_group)
 

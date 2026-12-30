@@ -8,12 +8,23 @@ import tempfile
 
 import numpy as np
 
-from .clip_dem import (
-    clip_dem_to_geojson,
-    clip_dem_to_extent,
-    reproject_dem,
-    read_dem_as_array,
-)
+if __package__:
+    from .clip_dem import (
+        clip_dem_to_geojson,
+        clip_dem_to_extent,
+        reproject_dem,
+        read_dem_as_array,
+    )
+else:
+    # import sibling module directly when running as a script
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from clip_dem import (
+        clip_dem_to_geojson,
+        clip_dem_to_extent,
+        reproject_dem,
+        read_dem_as_array,
+    )
 
 try:
     import pyvista as pv
@@ -97,7 +108,7 @@ def dem_to_stl(
                 progress_callback=lambda p, m: _progress(p, m),
             )
 
-        # Step 3: Read elevation data
+        # Step 3: Read and preprocess elevation data
         _progress(40, "Reading elevation data...")
         elevation, nodata, geotransform, projection = read_dem_as_array(
             intermediate_tiff_path
@@ -257,3 +268,22 @@ def _write_stl(vertices, faces, stl_path):
             f.write(struct.pack("<H", 0))  # attribute byte count
 
     return None
+
+
+if __name__ == "__main__":
+    # Command-line interface for development/testing purposes
+    import argparse
+    parser = argparse.ArgumentParser(description="Convert terrain to STL")
+    parser.add_argument("tiff_path", help="Path to the input TIFF file")
+    parser.add_argument("bounds_path", help="Path to GeoJSON file")
+    parser.add_argument("stl_path", help="Path to the output STL file")
+    args = parser.parse_args()
+    
+    dem_to_stl(
+        tiff_path=args.tiff_path,
+        input_geojson_or_bounds=args.bounds_path,
+        stl_path=args.stl_path,
+        z_scale=0.006,
+        max_dimension_mm=200,
+        preview=True if HAS_PYVISTA else False,
+    )

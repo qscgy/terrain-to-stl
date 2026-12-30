@@ -1,7 +1,7 @@
 .vscode/
-.__pycache__/
-**/__pycache__/
+__pycache__/
 AGENTS.md
 .pytest_cache/
-**/*.zip
-**/.DS_Store
+*.zip
+.DS_Store
+*.stl
