@@ -1,7 +1,7 @@
 [general]
 name=Terrain to STL
 description=Convert DEM raster layers to 3D-printable STL models. Clip to a vector polygon, the canvas extent, or a drawn rectangle, and adjust vertical exaggeration, base height, and resolution.
-about=A plugin to create 3D-printable terrain models
+about=A plugin to create 3D-printable terrain models from QGIS. It takes a raster DEM and a vector polygon mask or selection and creates an STL file. Can be additionally postprocessed in your slicer or a mesh editor like MeshLab. Created by Sam Ehrenstein (https://saeh.me).
 version=0.1.0
 qgisMinimumVersion=3.22
 qgisMaximumVersion=4.99
