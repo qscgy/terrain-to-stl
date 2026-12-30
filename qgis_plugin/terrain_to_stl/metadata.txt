@@ -1,6 +1,6 @@
 [general]
 name=Terrain to STL
-description=Convert DEM raster layers to 3D-printable STL models. Clip to canvas extent or a drawn rectangle, adjust vertical exaggeration, base height, and resolution.
+description=Convert DEM raster layers to 3D-printable STL models. Clip to a vector polygon, the canvas extent, or a drawn rectangle, and adjust vertical exaggeration, base height, and resolution.
 version=0.1.0
 qgisMinimumVersion=3.22
 qgisMaximumVersion=4.99
