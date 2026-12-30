@@ -4,3 +4,4 @@
 AGENTS.md
 .pytest_cache/
 **/*.zip
+**/.DS_Store
