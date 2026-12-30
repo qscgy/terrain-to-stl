@@ -17,7 +17,7 @@ Convert DEM (Digital Elevation Model) raster layers directly to 3D-printable STL
 
 ## Installation
 
-### Option 1: Deploy directly (development)
+### Method 1: Deploy directly (development)
 
 ```bash
 cd qgis_plugin
@@ -26,7 +26,7 @@ make deploy
 
 Then restart QGIS (or use the **Plugin Reloader** plugin).
 
-### Option 2: Install from ZIP
+### Method 2: Install from ZIP
 
 ```bash
 cd qgis_plugin
@@ -35,7 +35,7 @@ make zip
 
 Then in QGIS: **Plugins → Manage and Install Plugins → Install from ZIP** and select `terrain_to_stl.zip`.
 
-### Option 3: Manual copy
+### Method 3: Manual copy
 
 Copy the `terrain_to_stl/` directory to your QGIS plugins folder:
 
@@ -44,7 +44,7 @@ Copy the `terrain_to_stl/` directory to your QGIS plugins folder:
 - **Linux:** `~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/`
 - **Windows:** `%APPDATA%\QGIS\QGIS3\profiles\default\python\plugins\`
 
-> **Note:** The profile path includes the QGIS major version (`QGIS3` vs `QGIS4`). To find your exact path, check which directory your other installed plugins live in, or run this in your QGIS Python console:
+> **Note:** The profile path includes the QGIS major version (`QGIS3` versus `QGIS4`). To find your exact path, check which directory your other installed plugins live in, or run this in your QGIS Python console:
 > ```python
 > from qgis.core import QgsApplication
 > print(QgsApplication.qgisSettingsDirPath())
@@ -81,5 +81,5 @@ Copy the `terrain_to_stl/` directory to your QGIS plugins folder:
 ## Requirements
 
 - QGIS 3.22 or later (tested with QGIS 4.2.3)
-- No additional Python packages needed — uses GDAL/numpy bundled with QGIS
+- No additional Python packages needed (uses GDAL/numpy bundled with QGIS)
 - Optional: `pyvista` for 3D preview (not required for STL export)
