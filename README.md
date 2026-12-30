@@ -44,7 +44,7 @@ Copy the `terrain_to_stl/` directory to your QGIS plugins folder:
 - **Linux:** `~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/`
 - **Windows:** `%APPDATA%\QGIS\QGIS3\profiles\default\python\plugins\`
 
-> **Note:** The profile path includes the QGIS major version (`QGIS3` versus `QGIS4`). To find your exact path, check which directory your other installed plugins live in, or run this in your QGIS Python console:
+> **Note:** The profile path includes the QGIS major version (`QGIS3` or `QGIS4`). To find your exact path, check which directory your other installed plugins live in, or run this in your QGIS Python console:
 > ```python
 > from qgis.core import QgsApplication
 > print(QgsApplication.qgisSettingsDirPath())

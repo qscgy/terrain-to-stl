@@ -2,9 +2,8 @@
 
 PLUGIN_NAME = terrain_to_stl
 PLUGIN_DIR = $(shell pwd)/$(PLUGIN_NAME)
-# Detect QGIS profile path — varies by install method and major version
-# QGIS 4.x (conda or system): ~/Library/Application Support/QGIS/QGIS4/profiles/default/python/plugins
-# QGIS 3.x (system):          ~/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins
+
+# For macOS, QGIS4 and QGIS3 have different plugin directories. Adjust as needed for your OS.
 QGIS4_PLUGIN_DIR = $(HOME)/Library/Application Support/QGIS/QGIS4/profiles/default/python/plugins
 QGIS3_PLUGIN_DIR = $(HOME)/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins
 
